@@ -1,0 +1,29 @@
+@baseUrl = http://localhost:5080
+# Replace the two dates with SeedDateUtc + 1 and + 3 days, respectively.
+@checkIn = 2027-01-02
+@checkOut = 2027-01-04
+
+### Availability
+GET {{baseUrl}}/api/hotels/1/availability?checkIn={{checkIn}}&checkOut={{checkOut}}&quantity=1
+Accept: application/json
+
+### Read seeded booking
+GET {{baseUrl}}/api/bookings/1
+Accept: application/json
+
+### Create booking
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+
+{
+  "hotelId": 1,
+  "roomTypeId": 101,
+  "customerId": 1002,
+  "checkIn": "{{checkIn}}",
+  "checkOut": "{{checkOut}}",
+  "quantity": 1
+}
+
+### Get newly created booking (replace ID as needed)
+GET {{baseUrl}}/api/bookings/2
+Accept: application/json

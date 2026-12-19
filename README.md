@@ -1,94 +1,237 @@
-# NUGIOS — Legacy Hotel Booking API
+# NUGIOS — სასტუმროს დაჯავშნის სერვისი
 
-საწყისი პროექტი სასტუმროს დაჯავშნის არსებული ფუნქციონალით. პროექტი იყენებს ASP.NET Core Controllers-ს, Microsoft.Data.SqlClient-ს და SQL Server-ს. ტექნიკური დავალება ცალკე დოკუმენტით არის მოწოდებული.
+Legacy დაჯავშნის API-ის მოდერნიზაცია: .NET 10, ASP.NET Core Minimal API, Entity Framework Core 10 და SQL Server. ბიზნეს ლოგიკა Stored Procedure-დან გადადის .NET კოდში.
 
-## 1. წინაპირობები
+> **სტატუსი: მუშავდება.** ⏳-ით მონიშნული ნაწილი დაგეგმილია, მაგრამ ჯერ არ არის იმპლემენტირებული. სრული სია — [მე-8 თავში](#8-შეზღუდვები-და-დარჩენილი-სამუშაო).
 
-- .NET 10 SDK (`dotnet --version`)
-- Microsoft SQL Server 2022 ან Docker + Docker Compose
-- SQL Server-ისთვის Docker-ის გამოყენებისას რეკომენდებულია x86-64 გარემო. ARM64 მოწყობილობაზე გამოიყენეთ ხელმისაწვდომი SQL Server instance.
-- HTTP Client (მაგ. Visual Studio, Rider, Postman ან curl)
+## 1. პროექტის სტრუქტურა
 
-## 2. მონაცემთა ბაზის გაშვება Docker-ით
+| პროექტი | პასუხისმგებლობა | დამოკიდებულია |
+| --- | --- | --- |
+| `Nugios.Api` | Endpoint-ები, მოთხოვნის ვალიდაცია, Middleware, ლოკალიზაცია | Application, Infrastructure |
+| `Nugios.Application` | ბიზნეს ლოგიკა და ინტერფეისები | Domain |
+| `Nugios.Domain` | Entity-ები | — |
+| `Nugios.Infrastructure` | `DbContext`, კონფიგურაციები, Migration-ები, მონაცემთა ბაზის ოპერაციები | Application, Domain |
+| `src/Nugios.Legacy.Api`, `database/` | Legacy API და მისი SQL სკრიპტები, შედარებისთვის | — |
 
-პროექტის root დირექტორიაში დააკოპირეთ `.env.example` ფაილი სახელით `.env` და `CHANGE_ME` შეცვალეთ ძლიერი, ლოკალური პაროლით (მინიმუმ 8 სიმბოლო, დიდი და პატარა ასოები, ციფრები და სპეციალური სიმბოლო). იგივე პაროლი გამოიყენეთ API-ის კონფიგურაციაში. `.env` არ ატვირთოთ Git-ში.
+## 2. გაშვება
+
+### წინაპირობები
+
+- .NET 10 SDK (Visual Studio-ს შემთხვევაში — 2026 ვერსია)
+- Docker და Docker Compose
+- EF Core CLI: `dotnet tool install --global dotnet-ef`
+
+ყველა ბრძანება გაუშვით Repository-ის root დირექტორიიდან.
+
+### 2.1. SQL Server
+
+დააკოპირეთ `.env.example` სახელით `.env` და `CHANGE_ME` შეცვალეთ ძლიერი ლოკალური პაროლით. `.env` Git-ში არ ხვდება.
 
 ```sh
 docker compose up -d --wait
 ```
 
-მონაცემთა ბაზის ინიციალიზაცია (მხოლოდ ერთხელ, ცარიელ გარემოზე):
+### 2.2. ახალი API ⏳
+
+Connection String ინახება User Secrets-ში და არა Repository-ში. გამოიყენეთ იგივე პაროლი, რაც `.env` ფაილში:
+
+```sh
+dotnet user-secrets set --project Nugios.Api "ConnectionStrings:DefaultConnection" "Server=127.0.0.1,14333;Database=NugiosBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True"
+```
+
+ორივე API ერთსა და იმავე User Secrets საცავს იყენებს, მაგრამ სხვადასხვა გასაღებით: ახალი — `DefaultConnection`, Legacy — `BookingDatabase`.
+
+შემდეგი ბრძანება შექმნის `NugiosBooking` ბაზას, გაუშვებს Migration-ებს და ჩაწერს საწყის მონაცემებს:
+
+```sh
+dotnet ef database update --project Nugios.Infrastructure --startup-project Nugios.Api
+```
+
+```sh
+dotnet run --project Nugios.Api --launch-profile http
+```
+
+- API: `http://localhost:5222`
+- Swagger UI: `http://localhost:5222/swagger`
+- OpenAPI: `http://localhost:5222/openapi/v1.json`
+
+`sa` მომხმარებელი და `TrustServerCertificate=True` განკუთვნილია მხოლოდ ლოკალური გარემოსთვის.
+
+### 2.3. Legacy API (არასავალდებულო, შედარებისთვის)
+
+Legacy იყენებს ცალკე ბაზას — `NugiosLegacyBooking`. ინიციალიზაცია საჭიროა მხოლოდ ერთხელ:
 
 ```sh
 docker compose exec -T db sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /scripts/00-init.sql'
+dotnet user-secrets set --project src/Nugios.Legacy.Api "ConnectionStrings:BookingDatabase" "Server=127.0.0.1,14333;Database=NugiosLegacyBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True"
+dotnet run --project src/Nugios.Legacy.Api -- --urls http://localhost:5080
 ```
 
-სკრიპტი შექმნის `NugiosLegacyBooking` ბაზას, ცხრილებს, საწყის მონაცემებსა და Stored Procedure-ს. Seed-ის გაშვების ბოლოს გამოჩნდება `SeedDateUtc`.
+მოთხოვნების მაგალითები: [`requests.http`](requests.http) და [Postman კოლექცია](Nugios.Legacy.postman_collection.json). კოლექციაში `seedDate` ცვლადს მიანიჭეთ სკრიპტის მიერ დაბეჭდილი `SeedDateUtc`.
 
-## 3. არსებული SQL Server-ის გამოყენება (Docker-ის ალტერნატივა)
+### 2.4. მონაცემების განულება
 
-SQL Server-ის ლოკალურ სატესტო instance-ზე, SSMS-ით ან სხვა SQL Client-ით, გაუშვით შემდეგი ფაილები თანმიმდევრობით:
-
-1. `database/01-schema.sql`
-2. `database/02-seed.sql`
-3. `database/03-procedures.sql`
-
-ინიციალიზაცია განკუთვნილია ცარიელი სატესტო ბაზისთვის. გამოიყენეთ ცალკე development გარემო; არ გაუშვათ სკრიპტები production ბაზაზე.
-
-## 4. API-ის კონფიგურაცია და გაშვება
-
-Root დირექტორიიდან მიუთითეთ Connection String .NET User Secrets-ის გამოყენებით. `YOUR_LOCAL_PASSWORD` ჩაანაცვლეთ თქვენი პაროლით. Docker-ის ალტერნატივის შემთხვევაში შეცვალეთ Server და ავტორიზაციის შესაბამისი მონაცემებიც.
-
-```sh
-dotnet user-secrets set --project src/Nugios.Legacy.Api/Nugios.Legacy.Api.csproj "ConnectionStrings:BookingDatabase" "Server=localhost,14333;Database=NugiosLegacyBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True"
-dotnet restore Nugios.Legacy.sln
-dotnet build Nugios.Legacy.sln
-```
-
-`TrustServerCertificate=True` და `sa` გამოიყენება მხოლოდ იზოლირებულ ლოკალურ გარემოში. Connection String ასევე შეიძლება მიუთითოთ `ConnectionStrings__BookingDatabase` გარემოს ცვლადით.
-
-**Bash / zsh:**
-
-```sh
-ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/Nugios.Legacy.Api/Nugios.Legacy.Api.csproj --no-launch-profile -- --urls http://localhost:5080
-```
-
-**PowerShell:**
-
-```powershell
-$env:ASPNETCORE_ENVIRONMENT = 'Development'
-dotnet run --project src/Nugios.Legacy.Api/Nugios.Legacy.Api.csproj --no-launch-profile -- --urls http://localhost:5080
-```
-
-API-ის მისამართი: `http://localhost:5080`.
-
-## 5. არსებული API
-
-| Method | Endpoint |
-| --- | --- |
-| GET | `/api/hotels/{hotelId}/availability?checkIn=YYYY-MM-DD&checkOut=YYYY-MM-DD&quantity=1` |
-| POST | `/api/bookings` |
-| GET | `/api/bookings/{id}` |
-
-`requests.http` ფაილში მოცემულია მოთხოვნების მაგალითები. `checkIn` და `checkOut` შეცვალეთ SeedDateUtc-ის შესაბამისი თარიღებით (+1 და +3 დღე). Check-out თარიღი არ შედის ღამეების რაოდენობაში.
-
-საწყისი მონაცემები მოიცავს ორ სასტუმროს (`1`, `2`), ოთხ ნომრის ტიპს (`101`, `102`, `201`, `202`), 14-დღიან Inventory-ს განსხვავებული ფასებითა და ერთ არსებულ ჯავშანს (`Id=1`). ოთახის ტიპები `101`, `102` ეკუთვნის პირველ სასტუმროს; `201`, `202` — მეორეს. თითოეული ახალი ჯავშანი ცვლის ხელმისაწვდომ რაოდენობას. საწყისი თარიღის გადამოწმება ასევე შესაძლებელია არსებული ჯავშნის `checkIn` მნიშვნელობით (SeedDateUtc + 1).
-
-## 6. მონაცემთა განულება (მხოლოდ ამ პროექტის Docker გარემოში)
-
-ქვემოთ მოცემული ბრძანება წაშლის ამ Compose პროექტის მონაცემთა ბაზის volume-ს და ყველა მასში შენახულ ცვლილებას. გამოიყენეთ მხოლოდ მაშინ, როცა ახალი საწყისი მონაცემები გჭირდებათ.
+ბრძანება წაშლის ამ პროექტის **ორივე** ბაზას. შემდეგ გაიმეორეთ ზემოთ მოცემული ნაბიჯები.
 
 ```sh
 docker compose down -v
-docker compose up -d --wait
-docker compose exec -T db sh -c 'SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -i /scripts/00-init.sql'
 ```
 
-Docker-ის გარეშე გამოიყენეთ ახალი, ცარიელი development instance ან ხელით გაასუფთავეთ მხოლოდ ამ დავალებისთვის გამოყოფილი მონაცემთა ბაზა.
+## 3. API ⏳
 
-## 7. ფაილების სტრუქტურა
+| Method | Endpoint | წარმატებული პასუხი |
+| --- | --- | --- |
+| GET | `/api/hotels/{hotelId}/availability?checkIn=&checkOut=&quantity=` | `200` |
+| POST | `/api/bookings` | `201` და `Location` header |
+| GET | `/api/bookings/{id}` | `200` |
 
-- `src/Nugios.Legacy.Api` — არსებული API-ის კოდი
-- `database` — SQL Schema, Seed და Stored Procedure
-- `requests.http` — არსებული Endpoint-ების მაგალითები
-- `compose.yaml` — SQL Server-ის ლოკალური გარემო
+თარიღის ფორმატია `YYYY-MM-DD`. Check-out დღე ჯავშნის პერიოდში არ შედის.
+
+შეცდომები ბრუნდება ProblemDetails ფორმატით. ტექსტი ითარგმნება `Accept-Language` header-ის მიხედვით (`en-US`, `ka-GE`; ნაგულისხმევია ინგლისური), ხოლო `code` და `status` უცვლელია:
+
+```json
+{
+  "status": 409,
+  "code": "INSUFFICIENT_AVAILABILITY",
+  "title": "საკმარისი რაოდენობის ნომრები ხელმისაწვდომი არ არის"
+}
+```
+
+| Status | როდის |
+| --- | --- |
+| `400` | მოთხოვნა არასწორია: თარიღები, რაოდენობა, იდენტიფიკატორები ან კონფიგურაციის ლიმიტები |
+| `404` | სასტუმრო, ნომრის ტიპი ან ჯავშანი არ არსებობს, ან ნომრის ტიპი სხვა სასტუმროს ეკუთვნის |
+| `409` | რომელიმე ღამეს საკმარისი ნომერი არ არის |
+| `500` | გაუთვალისწინებელი შეცდომა; ტექნიკური დეტალები მხოლოდ ლოგებშია |
+
+## 4. Legacy სისტემაში აღმოჩენილი პრობლემები
+
+| # | პრობლემა | გავლენა | გაუმჯობესება |
+| --- | --- | --- | --- |
+| 1 | `CreateBooking` ჯერ ამოწმებს ხელმისაწვდომობას და შემდეგ ცალკე ბრძანებით ამცირებს მას | ორმა ერთდროულმა მოთხოვნამ შეიძლება ერთი და იგივე ბოლო ნომერი დაჯავშნოს | შემოწმება და შემცირება ერთი ატომური `UPDATE`-ით |
+| 2 | `INSERT` და `UPDATE` ტრანზაქციაში არ არის | შეცდომისას ჯავშანი რჩება, ნომრების რაოდენობა კი არ მცირდება | ერთი ტრანზაქცია და სრული Rollback |
+| 3 | `MIN` და `SUM` გამოტოვებულ Inventory ჩანაწერებს უგულებელყოფს | მიუწვდომელი ღამე იჯავშნება, ფასი კი ნაკლები გამოდის | ჩანაწერების რაოდენობა ღამეების რაოდენობას უნდა ემთხვეოდეს |
+| 4 | რაოდენობა არ მოწმდება | `0` ქმნის უფასო ჯავშანს; უარყოფითი რიცხვი ქმნის უარყოფითი ფასის ჯავშანს და ზრდის ხელმისაწვდომ ნომრებს | ვალიდაცია და `CHECK` შეზღუდვა |
+| 5 | Check-in წარსულში დასაშვებია, პერიოდისა და რაოდენობის ლიმიტი კი არ არსებობს | იქმნება არასწორი ჯავშნები | ვალიდაცია UTC თარიღით და ლიმიტები კონფიგურაციიდან |
+| 6 | ყველა Exception იჭირება და მხოლოდ კონსოლში იბეჭდება | ბაზის გათიშვა ჰგავს ცარიელ შედეგს ან „Booking not found“-ს | შეცდომების ცენტრალიზებული დამუშავება და Structured Logging |
+| 7 | წარუმატებელი ოპერაციაც `200 OK`-ს აბრუნებს | კლიენტი შეცდომას Status Code-ით ვერ ამოიცნობს | `201`, `400`, `404`, `409`, `500` და ProblemDetails |
+| 8 | ბაზაში არ არის `CHECK` შეზღუდვები და სასტუმროსა და ნომრის ტიპის შესაბამისობის კონტროლი | კოდის შეცდომა პირდაპირ აზიანებს მონაცემებს | `CHECK` შეზღუდვები და Composite Foreign Key |
+| 9 | ბაზასთან მუშაობა სინქრონულია, `CancellationToken`-ის გარეშე | დატვირთვისას Thread-ები იბლოკება; გაუქმებული მოთხოვნა მუშაობას აგრძელებს | `async` / `await` და `CancellationToken` |
+| 10 | ბიზნეს ლოგიკა Stored Procedure-შია, Controller კი კონკრეტულ კლასზეა დამოკიდებული | კოდის ტესტირება და ცვლილება რთულია | ცალკე ფენები და ინტერფეისები |
+| 11 | განმეორებითი მოთხოვნა ახალ ჯავშანს ქმნის | ორმაგი დაჭერა ორმაგ ჯავშანს ნიშნავს | Idempotency Key |
+
+## 5. ტექნიკური გადაწყვეტილებები
+
+ეს გადაწყვეტილებები მიღებულია; Domain Entity-ების გარდა, იმპლემენტაცია ჯერ მიმდინარეობს ⏳.
+
+### Concurrency
+
+ნომრების რაოდენობა მცირდება ერთი პირობითი `UPDATE`-ით (`ExecuteUpdateAsync`), რომელიც მხოლოდ იმ ღამეებს ცვლის, სადაც `AvailableRooms >= quantity`. თუ შეცვლილი სტრიქონების რაოდენობა ღამეების რაოდენობას არ ემთხვევა, ტრანზაქცია უქმდება და ბრუნდება `409`.
+
+- **რატომ ბაზაში:** `lock` ან `SemaphoreSlim` მხოლოდ ერთ პროცესს იცავს. აპლიკაციის რამდენიმე Instance-ს საერთო მხოლოდ ბაზა აქვს.
+- **Isolation Level:** საკმარისია `READ COMMITTED`, რადგან შემოწმება და ჩაწერა ერთი ბრძანებაა. მეორე მოთხოვნა პირველის დასრულებას ელოდება და პირობას ახალ მნიშვნელობაზე ამოწმებს.
+- **ფასი:** ერთსა და იმავე ნომრის ტიპსა და ღამეებზე მოთხოვნები რიგში დგება. სხვა ჯავშნები არ ფერხდება.
+- **ბოლო დაცვა:** `CHECK (AvailableRooms >= 0)` ზედმეტ დაჯავშნას კოდის შეცდომის შემთხვევაშიც არ დაუშვებს.
+
+### ტრანზაქცია და Retry
+
+- ერთ ტრანზაქციაში სრულდება Inventory-ს შემცირება, ფასების წაკითხვა და ჯავშნის ჩაწერა. გარე სერვისების გამოძახება, მაგალითად გადახდა, ტრანზაქციაში არ შედის.
+- დროებითი შეცდომისას, მათ შორის Deadlock-ისას, მთელი ტრანზაქცია თავიდან სრულდება EF Core-ის Execution Strategy-ით. `409` არ მეორდება.
+
+### მონაცემები
+
+- **ფასი** ჯავშანში ინახება (`TotalPrice`), ამიტომ ტარიფის შემდგომი ცვლილება მას არ ცვლის.
+- **Composite Foreign Key** `(HotelId, RoomTypeId)` გამორიცხავს სხვა სასტუმროს ნომრის ტიპის დაჯავშნას.
+- **`HotelInventory`-ის Primary Key** არის `(HotelId, RoomTypeId, StayDate)`: ერთ ღამეზე მხოლოდ ერთი ჩანაწერი არსებობს და პერიოდის ძებნაც ამავე ინდექსით სრულდება.
+- **`Bookings`-ის ინდექსები:** `(HotelId, RoomTypeId, CheckInDate, CheckOutDate)` და უნიკალური `(CustomerId, IdempotencyKey)`.
+- **No-tracking** გამოიყენება ყველა წასაკითხ მოთხოვნაში.
+- **ცალკე ბაზა** (`NugiosBooking`) Legacy მონაცემებს ხელუხლებლად ტოვებს.
+
+### Idempotency
+
+კლიენტს შეუძლია გამოაგზავნოს Idempotency Key. იმავე გასაღებით განმეორებითი მოთხოვნა უკვე შექმნილ ჯავშანს აბრუნებს. ერთდროულ დუბლიკატებს უნიკალური ინდექსი აჩერებს.
+
+### ვალიდაცია და კონფიგურაცია
+
+- მოთხოვნის ფორმას ამოწმებს `Microsoft.Extensions.Validation` API ფენაში. წესები, რომლებსაც ბაზა სჭირდება, Application ფენაშია.
+- მაქსიმალური ხანგრძლივობა (30 ღამე) და რაოდენობა (10 ნომერი) კონფიგურაციიდან იკითხება და აპლიკაციის გაშვებისას მოწმდება.
+
+## 6. მიგრაციის სტრატეგია
+
+1. მონოლითის წინ დავაყენებდი Reverse Proxy-ს და Endpoint-ებს სათითაოდ გადავიტანდი ახალ სერვისზე (Strangler Fig).
+2. ახალ სერვისს საკუთარი ბაზა აქვს, მაგრამ გადართვამდე მონაცემების მფლობელი Legacy სისტემა რჩება.
+3. მონაცემები ჯერ სრულად დაკოპირდება, შემდეგ კი ცვლილებები მხოლოდ ერთი მიმართულებით, Legacy-დან ახალ ბაზაში გადავა.
+4. პირველად წაკითხვის Endpoint-ები გადაირთვება და მათი პასუხები Legacy-ს პასუხებს შედარდება.
+5. ჯავშნებს ნებისმიერ მომენტში მხოლოდ ერთი სისტემა ჩაწერს, რადგან ორ ბაზაში პარალელური ჩაწერა ზედმეტ დაჯავშნას გამოიწვევდა.
+6. ჩაწერის გადართვისას ჯავშნების მიღება მცირე ხნით შეჩერდება, დასრულდება ბოლო სინქრონიზაცია, შედარდება ჯავშნებისა და ნომრების რაოდენობა და მხოლოდ ამის შემდეგ შეიცვლება მარშრუტი.
+7. გადართვის შემდეგ მონაცემების მფლობელი ახალი სერვისია, ცვლილებები კი უკუმიმართულებით, Legacy ბაზაში გადავა.
+8. ამის წყალობით Rollback-ისთვის საკმარისია ჩაწერის შეჩერება, სინქრონიზაციის დასრულება და მარშრუტის უკან დაბრუნება, ახალი ჯავშნების დაკარგვის გარეშე.
+9. სტაბილური პერიოდის შემდეგ Legacy კოდი, Stored Procedure და სინქრონიზაცია წაიშლება.
+
+## 7. ბიზნეს სცენარების გადამოწმება ⏳
+
+`D` არის საწყისი მონაცემების შექმნის თარიღი (UTC). შემოწმება დაიწყეთ ახლად შექმნილი ბაზით; სცენარები ერთმანეთისგან დამოუკიდებელია, თუ ყოველი მათგანის წინ ბაზას გაანულებთ.
+
+საწყისი მონაცემების განსაკუთრებული შემთხვევები:
+
+| სასტუმრო | ნომრის ტიპი | მდგომარეობა |
+| --- | --- | --- |
+| 1 | 101 Standard | 90 EUR, `D+2` ღამეს 110 EUR; `D+3` ღამეს მხოლოდ 1 ნომერი |
+| 1 | 102 Deluxe | 140 EUR, 3 ნომერი; `D+3` ღამის ჩანაწერი არ არსებობს |
+| 2 | 201 Standard | 75 EUR, ყოველ ღამეს 8 ნომერი |
+| 2 | 202 Suite | 180 EUR, 2 ნომერი; `D+2` ღამეს 0 |
+
+| # | სცენარი | მოსალოდნელი შედეგი |
+| --- | --- | --- |
+| 1 | ხელმისაწვდომობა: სასტუმრო 1, `D+1` – `D+3`, 1 ნომერი | 101: 4 ნომერი, 200 EUR; 102: 3 ნომერი, 280 EUR |
+| 2 | ჯავშანი: 101, `D+1` – `D+3`, 2 ნომერი | `201`, 400 EUR, `Location` header; ხელმისაწვდომია 2 ნომერი |
+| 3 | ჯავშანი: 102, `D+2` – `D+4` | `409`; `D+2` ღამეს კვლავ 3 ნომერია (Rollback) |
+| 4 | ჯავშანი: 202, `D+1` – `D+3` | `409` |
+| 5 | ჯავშანი: სასტუმრო 1, ნომრის ტიპი 201 | `404` |
+| 6 | რაოდენობა 0 ან 11; 31 ღამე; Check-in გუშინ; Check-out = Check-in | `400` |
+| 7 | იგივე შეცდომა `Accept-Language: ka-GE` და `fr-FR` header-ებით | ქართული და ინგლისური ტექსტი; `code` უცვლელია |
+| 8 | ჯავშნის შემდეგ `NightlyRate`-ის შეცვლა ბაზაში | ჯავშნის `totalPrice` უცვლელია |
+| 9 | ერთი და იგივე Idempotency Key ორჯერ | ერთი ჯავშანი, ერთი და იგივე `bookingId` |
+| 10 | 20 პარალელური მოთხოვნა ბოლო ნომერზე | ერთი `201`, ცხრამეტი `409`; ხელმისაწვდომია 0 |
+| 11 | მე-10 სცენარი ორ Instance-ზე, სხვადასხვა პორტით | იგივე შედეგი |
+
+მე-10 და მე-11 სცენარები (PowerShell 7). მე-11-ისთვის `$urls`-ში მეორე Instance-ის მისამართიც დაამატეთ:
+
+```powershell
+$seedDate = [datetime]'2027-01-01'   # შეცვალეთ D თარიღით
+$urls = @('http://localhost:5222')
+$body = @{
+    hotelId = 1; roomTypeId = 101; customerId = 2001; quantity = 1
+    checkIn = $seedDate.AddDays(3).ToString('yyyy-MM-dd')
+    checkOut = $seedDate.AddDays(4).ToString('yyyy-MM-dd')
+} | ConvertTo-Json
+
+1..20 | ForEach-Object -Parallel {
+    $list = $using:urls
+    $url = $list[$_ % $list.Count]
+    (Invoke-WebRequest "$url/api/bookings" -Method Post -Body $using:body -ContentType 'application/json' -SkipHttpErrorCheck).StatusCode
+} -ThrottleLimit 20 | Group-Object | Select-Object Name, Count
+```
+
+## 8. შეზღუდვები და დარჩენილი სამუშაო
+
+**შესრულებულია:** Legacy სისტემის ანალიზი, პროექტების სტრუქტურა, Domain Entity-ები, მონაცემთა ბაზისა და Concurrency-ის დიზაინი.
+
+**დარჩენილია, შესრულების თანმიმდევრობით:**
+
+- [ ] `DbContext`, კონფიგურაციები, Migration და საწყისი მონაცემები
+- [ ] ხელმისაწვდომობისა და ჯავშნის წაკითხვის Endpoint-ები
+- [ ] ჯავშნის შექმნა: ტრანზაქცია, Concurrency, Idempotency
+- [ ] ვალიდაცია, ProblemDetails და შეცდომების ცენტრალიზებული დამუშავება
+- [ ] ლოკალიზაცია (`en-US`, `ka-GE`)
+- [ ] კონფიგურაციის ვალიდაცია
+- [ ] Middleware და Structured Logging
+- [ ] ახალი API-ის მოთხოვნების მაგალითები
+- [ ] მე-7 თავის სცენარების გადამოწმება
+
+**ცნობილი შეზღუდვები:**
+
+- მხარდაჭერილია მხოლოდ EUR ვალუტა.
+- `CustomerId`-ის არსებობა არ მოწმდება, რადგან ის გარე სისტემის იდენტიფიკატორია.
+- ავტორიზაცია და ჯავშნის გაუქმება დავალების ფარგლებში არ შედის.

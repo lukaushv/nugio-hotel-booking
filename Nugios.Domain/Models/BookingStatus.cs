@@ -2,8 +2,6 @@
 {
     public enum BookingStatus
     {
-        Confirmed,
-        Cancelled,
-        Expired
+        Confirmed = 1
     }
 }

@@ -1,8 +1,5 @@
 ﻿using Nugios.Application.Dtos.Requests;
 using Nugios.Application.Dtos.Responses;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Nugios.Application.Interfaces
 {

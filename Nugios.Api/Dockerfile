@@ -13,6 +13,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 COPY ["Nugios.Api/Nugios.Api.csproj","Nugios.Api/"]
+COPY ["Nugios.Application/Nugios.Application.csproj","Nugios.Application/"]
+COPY ["Nugios.Domain/Nugios.Domain.csproj","Nugios.Domain/"]
+COPY ["Nugios.Infrastructure/Nugios.Infrastructure.csproj","Nugios.Infrastructure/"]
 RUN dotnet restore "./Nugios.Api/Nugios.Api.csproj"
 COPY . .
 WORKDIR "/src/Nugios.Api"

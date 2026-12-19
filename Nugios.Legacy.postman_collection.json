@@ -1,0 +1,1592 @@
+{
+  "info": {
+    "_postman_id": "5501a14c-8950-495f-9796-4ce0b2a7d9a7",
+    "name": "Nugios Legacy Booking API",
+    "description": "Requests for the legacy Hotel Booking API.\n\nSet the `seedDate` collection variable to the SeedDateUtc printed by the database init script (yyyy-MM-dd). Request dates are computed from it: `d1` = seedDate + 1 day, `dMinus1` = seedDate - 1 day, and so on. If `seedDate` is empty, today's UTC date is used.\n\nCreate requests change inventory; reset the database to start from the seed data again.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Dates are derived from seedDate (the SeedDateUtc printed by the DB init script).",
+          "// If seedDate is empty, today's UTC date is used.",
+          "const seed = pm.collectionVariables.get('seedDate') || new Date().toISOString().slice(0, 10);",
+          "const addDays = (n) => {",
+          "    const d = new Date(seed + 'T00:00:00Z');",
+          "    d.setUTCDate(d.getUTCDate() + n);",
+          "    return d.toISOString().slice(0, 10);",
+          "};",
+          "[-1, 0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 20, 22, 32].forEach(n => {",
+          "    pm.variables.set(n < 0 ? `dMinus${-n}` : `d${n}`, addDays(n));",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5080"
+    },
+    {
+      "key": "seedDate",
+      "value": "2026-12-17"
+    },
+    {
+      "key": "createdBookingId",
+      "value": "2"
+    }
+  ],
+  "item": [
+    {
+      "name": "Main flow",
+      "item": [
+        {
+          "name": "Availability - hotel 1",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "1",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "checkIn",
+                  "value": "{{d1}}"
+                },
+                {
+                  "key": "checkOut",
+                  "value": "{{d3}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Seed data D+1 .. D+3, 1 room."
+          }
+        },
+        {
+          "name": "Availability - hotel 2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/hotels/2/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "hotels",
+                "2",
+                "availability"
+              ],
+              "query": [
+                {
+                  "key": "checkIn",
+                  "value": "{{d1}}"
+                },
+                {
+                  "key": "checkOut",
+                  "value": "{{d3}}"
+                },
+                {
+                  "key": "quantity",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Seed data D+1 .. D+3, 1 room."
+          }
+        },
+        {
+          "name": "Get seeded booking (Id = 1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "1"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            },
+            "description": "On success the bookingId is saved to the createdBookingId collection variable."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "try {",
+                  "    const body = pm.response.json();",
+                  "    if (body && body.bookingId > 0) {",
+                  "        pm.collectionVariables.set('createdBookingId', body.bookingId);",
+                  "    }",
+                  "} catch (e) { }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get created booking",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{createdBookingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{createdBookingId}}"
+              ]
+            },
+            "description": "Uses createdBookingId set by 'Create booking'."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Scenarios",
+      "item": [
+        {
+          "name": "Availability",
+          "item": [
+            {
+              "name": "Quantity 2",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=2",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "2"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Range includes D+3 (Deluxe has no inventory row that night)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d2}}&checkOut={{d4}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d2}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d4}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Range includes D+2 (Suite has 0 rooms that night)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/2/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "2",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-out on last inventory day + 1",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d13}}&checkOut={{d15}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d13}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d15}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Range beyond inventory horizon",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d20}}&checkOut={{d22}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d20}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d22}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-in in the past",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{dMinus1}}&checkOut={{d1}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{dMinus1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-out equals check-in",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d2}}&checkOut={{d2}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d2}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d2}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-out before check-in",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d3}}&checkOut={{d1}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Quantity 0",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Quantity negative",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=-1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "-1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Non-existent hotel",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/999/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "999",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Hotel id 0",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/0/availability?checkIn={{d1}}&checkOut={{d3}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "0",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "{{d1}}"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Missing dates",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Invalid date format",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn=not-a-date&checkOut={{d3}}&quantity=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "hotels",
+                    "1",
+                    "availability"
+                  ],
+                  "query": [
+                    {
+                      "key": "checkIn",
+                      "value": "not-a-date"
+                    },
+                    {
+                      "key": "checkOut",
+                      "value": "{{d3}}"
+                    },
+                    {
+                      "key": "quantity",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create booking",
+          "item": [
+            {
+              "name": "Quantity 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "try {",
+                      "    const body = pm.response.json();",
+                      "    if (body && body.bookingId > 0) {",
+                      "        pm.collectionVariables.set('createdBookingId', body.bookingId);",
+                      "    }",
+                      "} catch (e) { }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Room type of another hotel (hotel 1, room 201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 201,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Non-existent hotel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 999,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Non-existent room type",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 999,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Night with missing inventory (room 102 over D+3)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 102,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d2}}\",\n  \"checkOut\": \"{{d4}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Night with 0 rooms (room 202 over D+2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 202,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "More rooms than available (room 101, D+3, qty 2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d3}}\",\n  \"checkOut\": \"{{d4}}\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Last available room (room 101, D+3, qty 1)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d3}}\",\n  \"checkOut\": \"{{d4}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "try {",
+                      "    const body = pm.response.json();",
+                      "    if (body && body.bookingId > 0) {",
+                      "        pm.collectionVariables.set('createdBookingId', body.bookingId);",
+                      "    }",
+                      "} catch (e) { }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Range beyond inventory horizon",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d20}}\",\n  \"checkOut\": \"{{d22}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-in in the past",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{dMinus1}}\",\n  \"checkOut\": \"{{d1}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-out equals check-in",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d2}}\",\n  \"checkOut\": \"{{d2}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Check-out before check-in",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d3}}\",\n  \"checkOut\": \"{{d1}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Quantity 0",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Quantity negative",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": -1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Customer id 0",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 0,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Long stay (31 nights)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d32}}\",\n  \"quantity\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Large quantity (11 rooms)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 201,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{d1}}\",\n  \"checkOut\": \"{{d3}}\",\n  \"quantity\": 11\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Empty body",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Malformed JSON",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"hotelId\": 1, ",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings"
+                  ]
+                },
+                "description": ""
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get booking",
+          "item": [
+            {
+              "name": "Non-existent booking",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings/999999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings",
+                    "999999"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Booking id 0",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings/0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings",
+                    "0"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Booking id negative",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings/-1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings",
+                    "-1"
+                  ]
+                },
+                "description": ""
+              }
+            },
+            {
+              "name": "Booking id not a number",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/bookings/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "bookings",
+                    "abc"
+                  ]
+                },
+                "description": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

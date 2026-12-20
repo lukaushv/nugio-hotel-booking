@@ -1,0 +1,93 @@
+# New booking API. The legacy API's requests are in /requests.http.
+# The seed data starts on the day after the database was created (D, UTC).
+# Replace the dates below with D + 1, D + 2, D + 3 and D + 4.
+@baseUrl = http://localhost:5222
+@day1 = 2027-01-02
+@day2 = 2027-01-03
+@day3 = 2027-01-04
+@day4 = 2027-01-05
+
+### Availability: 200, room types 101 and 102
+GET {{baseUrl}}/api/hotels/1/availability?checkIn={{day1}}&checkOut={{day3}}&quantity=1
+
+### Create a booking: 201 with a Location header
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+
+{
+  "hotelId": 1,
+  "roomTypeId": 101,
+  "customerId": 1002,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day3}}",
+  "quantity": 1
+}
+
+### Read the seeded booking: 200
+GET {{baseUrl}}/api/bookings/1
+
+### Unknown booking: 404 BOOKING_NOT_FOUND
+GET {{baseUrl}}/api/bookings/999999
+
+### Unknown hotel: 404 HOTEL_NOT_FOUND
+GET {{baseUrl}}/api/hotels/999/availability?checkIn={{day1}}&checkOut={{day3}}&quantity=1
+
+### Room type of another hotel: 404 ROOM_TYPE_NOT_FOUND
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+
+{
+  "hotelId": 1,
+  "roomTypeId": 201,
+  "customerId": 1002,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day3}}",
+  "quantity": 1
+}
+
+### One night has no inventory: 409 INSUFFICIENT_AVAILABILITY
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+
+{
+  "hotelId": 1,
+  "roomTypeId": 102,
+  "customerId": 1002,
+  "checkIn": "{{day2}}",
+  "checkOut": "{{day4}}",
+  "quantity": 1
+}
+
+### One night is sold out, Georgian text: 409 INSUFFICIENT_AVAILABILITY
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+Accept-Language: ka-GE
+
+{
+  "hotelId": 2,
+  "roomTypeId": 202,
+  "customerId": 1002,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day3}}",
+  "quantity": 1
+}
+
+### Several invalid fields, Georgian text: 400 VALIDATION_FAILED
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+Accept-Language: ka-GE
+
+{
+  "hotelId": 0,
+  "roomTypeId": 101,
+  "customerId": 1002,
+  "checkIn": "2020-01-01",
+  "checkOut": "{{day3}}",
+  "quantity": 11
+}
+
+### Check-out before check-in: 400 VALIDATION_FAILED
+GET {{baseUrl}}/api/hotels/1/availability?checkIn={{day3}}&checkOut={{day1}}&quantity=1
+
+### Unreadable date: 400 INVALID_REQUEST
+GET {{baseUrl}}/api/hotels/1/availability?checkIn=abc&checkOut={{day3}}&quantity=1

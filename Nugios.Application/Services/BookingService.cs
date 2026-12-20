@@ -78,7 +78,8 @@ namespace Nugios.Application.Services
                 booking.TotalPrice,
                 booking.Currency,
                 booking.Status.ToString(),
-                booking.CreatedAtUtc);
+                DateTime.SpecifyKind(booking.CreatedAtUtc, DateTimeKind.Utc)
+                );
         }
     }
 }

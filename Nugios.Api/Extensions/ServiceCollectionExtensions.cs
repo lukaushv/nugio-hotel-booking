@@ -24,6 +24,9 @@ namespace Nugios.Api.Extensions
                 .UseSeeding((context, _) => BookingDbSeeder.Seed(context))
                 .UseAsyncSeeding((context, _, cancellationToken) => BookingDbSeeder.SeedAsync(context, cancellationToken)));
 
+            services.AddHealthChecks()
+                .AddDbContextCheck<BookingDbContext>();
+
             services.AddOptions<BookingLimits>()
                 .Bind(configuration.GetSection("BookingLimits"))
                 .ValidateDataAnnotations()

@@ -1,0 +1,498 @@
+{
+  "info": {
+    "_postman_id": "7d657f80-4497-40ac-a03b-368195f7d03f",
+    "name": "Nugios Booking API",
+    "description": "The same requests as requests.http.\n\nSet the `seedDate` collection variable to D: the UTC date on which the database was seeded (the first inventory night minus one day). `day1` to `day4` are computed from it.\n\nThe stay dates must not be in the past. If D is older than today, recreate the database and update `seedDate`.\n\n\"Create a booking\" takes one room each time it is sent.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// day1..day4 = seedDate + 1..4 days. If seedDate is empty, today's UTC date is used.",
+          "const seed = pm.collectionVariables.get('seedDate') || new Date().toISOString().slice(0, 10);",
+          "[1, 2, 3, 4].forEach(n => {",
+          "    const date = new Date(seed + 'T00:00:00Z');",
+          "    date.setUTCDate(date.getUTCDate() + n);",
+          "    pm.variables.set(`day${n}`, date.toISOString().slice(0, 10));",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5222"
+    },
+    {
+      "key": "seedDate",
+      "value": "2026-12-19"
+    }
+  ],
+  "item": [
+    {
+      "name": "Availability: 200, room types 101 and 102",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{day1}}&checkOut={{day3}}&quantity=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels",
+            "1",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "checkIn",
+              "value": "{{day1}}"
+            },
+            {
+              "key": "checkOut",
+              "value": "{{day3}}"
+            },
+            {
+              "key": "quantity",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Create a booking: 201 with a Location header",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Has a Location header', () => pm.response.to.have.header('Location'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day3}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Read the seeded booking: 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings/1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings",
+            "1"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unknown booking: 404 BOOKING_NOT_FOUND",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Code is BOOKING_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('BOOKING_NOT_FOUND'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings/999999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings",
+            "999999"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unknown hotel: 404 HOTEL_NOT_FOUND",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Code is HOTEL_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('HOTEL_NOT_FOUND'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels/999/availability?checkIn={{day1}}&checkOut={{day3}}&quantity=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels",
+            "999",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "checkIn",
+              "value": "{{day1}}"
+            },
+            {
+              "key": "checkOut",
+              "value": "{{day3}}"
+            },
+            {
+              "key": "quantity",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Room type of another hotel: 404 ROOM_TYPE_NOT_FOUND",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+              "pm.test('Code is ROOM_TYPE_NOT_FOUND', () => pm.expect(pm.response.json().code).to.eql('ROOM_TYPE_NOT_FOUND'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 201,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day3}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "One night has no inventory: 409 INSUFFICIENT_AVAILABILITY",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Code is INSUFFICIENT_AVAILABILITY', () => pm.expect(pm.response.json().code).to.eql('INSUFFICIENT_AVAILABILITY'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 102,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{day2}}\",\n  \"checkOut\": \"{{day4}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "One night is sold out, Georgian text: 409 INSUFFICIENT_AVAILABILITY",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+              "pm.test('Code is INSUFFICIENT_AVAILABILITY', () => pm.expect(pm.response.json().code).to.eql('INSUFFICIENT_AVAILABILITY'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "ka-GE"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 202,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day3}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Several invalid fields, Georgian text: 400 VALIDATION_FAILED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Code is VALIDATION_FAILED', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_FAILED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept-Language",
+            "value": "ka-GE"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 0,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"2020-01-01\",\n  \"checkOut\": \"{{day3}}\",\n  \"quantity\": 11\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Check-out before check-in: 400 VALIDATION_FAILED",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Code is VALIDATION_FAILED', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_FAILED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn={{day3}}&checkOut={{day1}}&quantity=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels",
+            "1",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "checkIn",
+              "value": "{{day3}}"
+            },
+            {
+              "key": "checkOut",
+              "value": "{{day1}}"
+            },
+            {
+              "key": "quantity",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Unreadable date: 400 INVALID_REQUEST",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Code is INVALID_REQUEST', () => pm.expect(pm.response.json().code).to.eql('INVALID_REQUEST'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/hotels/1/availability?checkIn=abc&checkOut={{day3}}&quantity=1",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "hotels",
+            "1",
+            "availability"
+          ],
+          "query": [
+            {
+              "key": "checkIn",
+              "value": "abc"
+            },
+            {
+              "key": "checkOut",
+              "value": "{{day3}}"
+            },
+            {
+              "key": "quantity",
+              "value": "1"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

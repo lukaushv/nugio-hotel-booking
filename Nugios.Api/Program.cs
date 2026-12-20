@@ -1,10 +1,13 @@
 using Nugios.Api.Extensions;
+using Nugios.Api.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddServices(builder.Configuration);
 
 var app = builder.Build();
+
+app.UseMiddleware<RequestLoggingMiddleware>();
 
 app.UseRequestLocalization(opt => opt
     .SetDefaultCulture("en-US")

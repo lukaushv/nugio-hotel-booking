@@ -7,7 +7,7 @@ using Nugios.Application.Localization;
 namespace Nugios.Api.Middlewares
 {
     public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService,
-        IStringLocalizer<ErrorMessage> localizer,
+        IStringLocalizer<ErrorMessages> localizer,
         ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -38,7 +38,7 @@ namespace Nugios.Api.Middlewares
 
 
             problemDetails.Extensions["code"] = code;
-        
+
             httpContext.Response.StatusCode = status;
 
             return await problemDetailsService.TryWriteAsync(
@@ -46,8 +46,7 @@ namespace Nugios.Api.Middlewares
                 {
                     HttpContext = httpContext,
                     ProblemDetails = problemDetails
-                }
-                );
+                });
 
         }
     }

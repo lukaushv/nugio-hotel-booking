@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Nugios.Api.Middlewares;
 using Nugios.Application.Constants;
 using Nugios.Application.Interfaces;
+using Nugios.Application.Localization;
 using Nugios.Application.Options;
 using Nugios.Application.Services;
 using Nugios.Infrastructure.Database;
@@ -35,6 +37,10 @@ namespace Nugios.Api.Extensions
             {
                 if (context.ProblemDetails is HttpValidationProblemDetails)
                 {
+                    var localizer = context.HttpContext.RequestServices
+                    .GetRequiredService<IStringLocalizer<ErrorMessages>>();
+
+                    context.ProblemDetails.Title = localizer[ErrorCodes.ValidationFailed];
                     context.ProblemDetails.Extensions["code"] = ErrorCodes.ValidationFailed;
                 }
             });

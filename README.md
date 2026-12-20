@@ -84,10 +84,10 @@ docker compose down -v
 
 ```sh
 docker build -t nugios-api -f Nugios.Api/Dockerfile .
-docker run --rm -p 127.0.0.1:8080:8080 -e "ConnectionStrings__DefaultConnection=Server=host.docker.internal,14333;Database=NugiosBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True" nugios-api
+docker run --rm -p 127.0.0.1:8080:8080 -e ASPNETCORE_ENVIRONMENT=Development -e "ConnectionStrings__DefaultConnection=Server=host.docker.internal,14333;Database=NugiosBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True" nugios-api
 ```
 
-API ხელმისაწვდომია მისამართზე `http://localhost:8080`. კონტეინერი Production გარემოში ეშვება, ამიტომ Swagger UI გამორთულია. `host.docker.internal` შემოწმებულია Docker Desktop-ზე.
+API ხელმისაწვდომია მისამართზე `http://localhost:8080`, Swagger UI კი — `http://localhost:8080/swagger`. Swagger მხოლოდ Development გარემოშია ჩართული; `ASPNETCORE_ENVIRONMENT`-ის გარეშე კონტეინერი Production გარემოში ეშვება. `host.docker.internal` შემოწმებულია Docker Desktop-ზე.
 
 ## 3. API
 

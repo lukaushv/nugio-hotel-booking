@@ -15,10 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Update="Localization\ErrorMessages1.ka-GE.resx">
+    <EmbeddedResource Update="Localization\ErrorMessages.ka-GE.resx">
       <Generator></Generator>
     </EmbeddedResource>
-    <EmbeddedResource Update="Localization\ErrorMessages1.resx">
+    <EmbeddedResource Update="Localization\ErrorMessages.resx">
       <Generator></Generator>
     </EmbeddedResource>
   </ItemGroup>

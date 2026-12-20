@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "7d657f80-4497-40ac-a03b-368195f7d03f",
     "name": "Nugios Booking API",
-    "description": "The same requests as requests.http.\n\nSet the `seedDate` collection variable to D: the UTC date on which the database was seeded (the first inventory night minus one day). `day1` to `day4` are computed from it.\n\nThe stay dates must not be in the past. If D is older than today, recreate the database and update `seedDate`.\n\n\"Create a booking\" takes one room each time it is sent.",
+    "description": "The same requests as requests.http.\n\nSet the `seedDate` collection variable to D: the UTC date on which the database was seeded (the first inventory night minus one day). `day1` to `day4` are computed from it.\n\nThe stay dates must not be in the past. If D is older than today, recreate the database and update `seedDate`.\n\n\"Create a booking\" takes one room each time it is sent.\n\nSet a new GUID in `idempotencyKey` for every new booking. Sending the same key again returns the existing booking.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -30,6 +30,14 @@
     {
       "key": "seedDate",
       "value": "2026-12-19"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": "3f2b8c1e-6d4a-4b7f-9a52-0c1d7e8f9a10"
+    },
+    {
+      "key": "idempotentBookingId",
+      "value": ""
     }
   ],
   "item": [
@@ -112,6 +120,147 @@
         "body": {
           "mode": "raw",
           "raw": "{\n  \"hotelId\": 1,\n  \"roomTypeId\": 101,\n  \"customerId\": 1002,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day3}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Create a booking with an idempotency key: 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('idempotentBookingId', pm.response.json().bookingId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 201,\n  \"customerId\": 1003,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day2}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Repeat it with the same key, same bookingId and no extra room: 201",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+              "pm.test('Same booking as before', () => pm.expect(pm.response.json().bookingId).to.eql(pm.collectionVariables.get('idempotentBookingId')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 201,\n  \"customerId\": 1003,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day2}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Idempotency key that is not a GUID: 400 INVALID_REQUEST",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+              "pm.test('Code is INVALID_REQUEST', () => pm.expect(pm.response.json().code).to.eql('INVALID_REQUEST'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "abc"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/bookings",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "bookings"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"hotelId\": 2,\n  \"roomTypeId\": 201,\n  \"customerId\": 1003,\n  \"checkIn\": \"{{day1}}\",\n  \"checkOut\": \"{{day2}}\",\n  \"quantity\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -490,6 +639,62 @@
               "key": "quantity",
               "value": "1"
             }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Liveness, the app responds: 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/live",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health",
+            "live"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Readiness, the database responds: 200",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health/ready",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health",
+            "ready"
           ]
         }
       }

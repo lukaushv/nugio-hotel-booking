@@ -46,6 +46,13 @@ namespace Nugios.Infrastructure.Repositories
                 .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
         }
 
+        public async Task<Booking?> GetByIdempotencyKeyAsync(int customerId, Guid idempotencyKey, CancellationToken cancellationToken)
+        {
+            return await dbContext.Bookings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.IdempotencyKey == idempotencyKey && b.CustomerId == customerId, cancellationToken);
+        }
+
         public async Task<IReadOnlyList<decimal>> GetNightlyRatesAsync(int hotelId, int roomTypeId, DateOnly checkIn, DateOnly checkOut, CancellationToken cancellationToken)
         {
             return await dbContext.HotelInventory

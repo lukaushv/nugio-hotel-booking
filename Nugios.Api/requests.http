@@ -6,6 +6,8 @@
 @day2 = 2027-01-03
 @day3 = 2027-01-04
 @day4 = 2027-01-05
+# Use a new GUID for every new booking, and the same one when repeating a request.
+@idempotencyKey = 3f2b8c1e-6d4a-4b7f-9a52-0c1d7e8f9a10
 
 ### Availability: 200, room types 101 and 102
 GET {{baseUrl}}/api/hotels/1/availability?checkIn={{day1}}&checkOut={{day3}}&quantity=1
@@ -20,6 +22,48 @@ Content-Type: application/json
   "customerId": 1002,
   "checkIn": "{{day1}}",
   "checkOut": "{{day3}}",
+  "quantity": 1
+}
+
+### Create a booking with an idempotency key: 201
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+Idempotency-Key: {{idempotencyKey}}
+
+{
+  "hotelId": 2,
+  "roomTypeId": 201,
+  "customerId": 1003,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day2}}",
+  "quantity": 1
+}
+
+### Repeat it with the same key, same bookingId and no extra room: 201
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+Idempotency-Key: {{idempotencyKey}}
+
+{
+  "hotelId": 2,
+  "roomTypeId": 201,
+  "customerId": 1003,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day2}}",
+  "quantity": 1
+}
+
+### Idempotency key that is not a GUID: 400 INVALID_REQUEST
+POST {{baseUrl}}/api/bookings
+Content-Type: application/json
+Idempotency-Key: abc
+
+{
+  "hotelId": 2,
+  "roomTypeId": 201,
+  "customerId": 1003,
+  "checkIn": "{{day1}}",
+  "checkOut": "{{day2}}",
   "quantity": 1
 }
 
@@ -91,3 +135,9 @@ GET {{baseUrl}}/api/hotels/1/availability?checkIn={{day3}}&checkOut={{day1}}&qua
 
 ### Unreadable date: 400 INVALID_REQUEST
 GET {{baseUrl}}/api/hotels/1/availability?checkIn=abc&checkOut={{day3}}&quantity=1
+
+### Liveness, the app responds: 200
+GET {{baseUrl}}/health/live
+
+### Readiness, the database responds: 200
+GET {{baseUrl}}/health/ready

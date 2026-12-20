@@ -12,5 +12,7 @@ namespace Nugios.Application.Interfaces
         Task<IReadOnlyList<decimal>> GetNightlyRatesAsync(int hotelId, int roomTypeId, DateOnly checkIn, DateOnly checkOut, CancellationToken cancellationToken);
         Task AddAsync(Booking booking, CancellationToken cancellationToken);
         Task<Booking?> GetBookingAsync(int bookingId, CancellationToken cancellationToken);
+
+        Task<Booking?> GetByIdempotencyKeyAsync(int customerId, Guid idempotencyKey, CancellationToken cancellationToken);
     }
 }

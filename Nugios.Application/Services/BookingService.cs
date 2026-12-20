@@ -9,8 +9,11 @@ namespace Nugios.Application.Services
 {
     public class BookingService(IBookingRepository bookingRepository, IUnitOfWork unitOfWork) : IBookingService
     {
-        public async Task<CreateBookingResponse> CreateBookingAsync(CreateBookingRequest request, CancellationToken cancellationToken)
+        public async Task<CreateBookingResponse> CreateBookingAsync(CreateBookingRequest request, Guid? idempotencyKey, CancellationToken cancellationToken)
         {
+            if (await FindExistingAsync(request.CustomerId, idempotencyKey, cancellationToken) is { } existing)
+                return existing;
+
             if (!await bookingRepository.HotelExistsAsync(request.HotelId, cancellationToken))
                 throw new HotelNotFoundException(request.HotelId);
 
@@ -19,39 +22,50 @@ namespace Nugios.Application.Services
 
             var nights = request.CheckOut.DayNumber - request.CheckIn.DayNumber;
 
-
-            return await unitOfWork.ExecuteInTransactionAsync(async t =>
+            try
             {
-                var updated = await bookingRepository.ReserveRoomsAsync(
-                    request.HotelId, request.RoomTypeId, request.CheckIn, request.CheckOut, request.Quantity, t);
 
-                if (updated != nights)
-                    throw new InsufficientAvailabilityException(
-                        request.RoomTypeId, request.CheckIn, request.CheckOut, request.Quantity);
 
-                var rates = await bookingRepository.GetNightlyRatesAsync(
-                    request.HotelId, request.RoomTypeId, request.CheckIn, request.CheckOut, t);
-
-                var booking = new Booking
+                return await unitOfWork.ExecuteInTransactionAsync(async t =>
                 {
-                    HotelId = request.HotelId,
-                    RoomTypeId = request.RoomTypeId,
-                    CustomerId = request.CustomerId,
-                    CheckInDate = request.CheckIn,
-                    CheckOutDate = request.CheckOut,
-                    Quantity = request.Quantity,
-                    TotalPrice = rates.Sum() * request.Quantity,
-                    Currency = Currencies.Eur,
-                    Status = BookingStatus.Confirmed,
-                    CreatedAtUtc = DateTime.UtcNow
-                };
+                    var updated = await bookingRepository.ReserveRoomsAsync(
+                        request.HotelId, request.RoomTypeId, request.CheckIn, request.CheckOut, request.Quantity, t);
 
-                await bookingRepository.AddAsync(booking, t);
-                return new CreateBookingResponse(
-                    booking.Id, booking.Status.ToString(), booking.TotalPrice, booking.Currency);
+                    if (updated != nights)
+                        throw new InsufficientAvailabilityException(
+                            request.RoomTypeId, request.CheckIn, request.CheckOut, request.Quantity);
 
-        }, cancellationToken);
+                    var rates = await bookingRepository.GetNightlyRatesAsync(
+                        request.HotelId, request.RoomTypeId, request.CheckIn, request.CheckOut, t);
 
+                    var booking = new Booking
+                    {
+                        HotelId = request.HotelId,
+                        RoomTypeId = request.RoomTypeId,
+                        CustomerId = request.CustomerId,
+                        CheckInDate = request.CheckIn,
+                        CheckOutDate = request.CheckOut,
+                        Quantity = request.Quantity,
+                        TotalPrice = rates.Sum() * request.Quantity,
+                        Currency = Currencies.Eur,
+                        Status = BookingStatus.Confirmed,
+                        CreatedAtUtc = DateTime.UtcNow,
+                        IdempotencyKey = idempotencyKey
+                    };
+
+                    await bookingRepository.AddAsync(booking, t);
+                    return new CreateBookingResponse(
+                        booking.Id, booking.Status.ToString(), booking.TotalPrice, booking.Currency);
+
+                }, cancellationToken);
+            }
+            catch (Exception ex) when (idempotencyKey is not null && ex is not OperationCanceledException)
+            {
+                if (await FindExistingAsync(request.CustomerId, idempotencyKey, cancellationToken) is { } created)
+                    return created;
+
+                throw;
+            }
         }
 
         public async Task<IReadOnlyList<AvailabilityResponse>> GetAvailabilityAsync(GetAvailabilityRequest request, CancellationToken cancellationToken)
@@ -80,6 +94,18 @@ namespace Nugios.Application.Services
                 booking.Status.ToString(),
                 DateTime.SpecifyKind(booking.CreatedAtUtc, DateTimeKind.Utc)
                 );
+        }
+
+        private async Task<CreateBookingResponse?> FindExistingAsync(int customerId, Guid? idempotencyKey, CancellationToken cancellationToken)
+        {
+            if (idempotencyKey is not { } key)
+                return null;
+
+            var existing = await bookingRepository.GetByIdempotencyKeyAsync(customerId, key, cancellationToken);
+
+
+            return existing is null ? null : new CreateBookingResponse(
+                existing.Id, existing.Status.ToString(), existing.TotalPrice, existing.Currency);
         }
     }
 }

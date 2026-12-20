@@ -6,7 +6,7 @@ namespace Nugios.Application.Interfaces
     public interface IBookingService
     {
         Task<IReadOnlyList<AvailabilityResponse>> GetAvailabilityAsync(GetAvailabilityRequest request, CancellationToken cancellationToken);
-        Task<CreateBookingResponse> CreateBookingAsync(CreateBookingRequest request, CancellationToken cancellationToken);
+        Task<CreateBookingResponse> CreateBookingAsync(CreateBookingRequest request, Guid? idempotencyKey, CancellationToken cancellationToken);
         Task<BookingDetailsResponse> GetBookingAsync(int bookingId, CancellationToken cancellationToken);
     }
 }

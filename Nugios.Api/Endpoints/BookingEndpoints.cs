@@ -13,11 +13,12 @@ namespace Nugios.Api.Endpoints
 
             group.MapPost("/", 
                 async (
+                    [FromHeader(Name = "Idempotency-Key")] Guid? idempotencyKey,
                     [FromBody] CreateBookingRequest request,
                     IBookingService bookingService,
                     CancellationToken cancellationToken) =>
                 {
-                    var result = await bookingService.CreateBookingAsync(request, cancellationToken);
+                    var result = await bookingService.CreateBookingAsync(request, idempotencyKey, cancellationToken);
 
                     return TypedResults.Created($"/api/bookings/{result.bookingId}", result);
                 });

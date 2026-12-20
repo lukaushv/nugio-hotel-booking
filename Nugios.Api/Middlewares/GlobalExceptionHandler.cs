@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Nugios.Application.Constants;
 using Nugios.Application.Exceptions;
 using Nugios.Application.Localization;
 
@@ -27,8 +28,8 @@ namespace Nugios.Api.Middlewares
                 logger.LogWarning(exception, "Request failed with {Status}: {Message}", status, exception.Message);
 
             var code = exception is BusinessException business ? business.Code
-                : status == StatusCodes.Status500InternalServerError ? "INTERNAL_ERROR"
-                : "INVALID_REQUEST";
+                : status == StatusCodes.Status500InternalServerError ? ErrorCodes.InternalError
+                : ErrorCodes.InvalidRequest;
 
             var problemDetails = new ProblemDetails
             {

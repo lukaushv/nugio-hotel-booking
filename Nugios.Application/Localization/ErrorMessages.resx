@@ -138,4 +138,19 @@
   <data name="INVALID_REQUEST" xml:space="preserve">
     <value>The request is invalid.</value>
   </data>
+  <data name="CHECK_IN_IN_PAST" xml:space="preserve">
+    <value>Check in date can not be past date.</value>
+  </data>
+  <data name="CHECK_OUT_BEFORE_CHECK_IN" xml:space="preserve">
+    <value>Check out must be after check in.</value>
+  </data>
+  <data name="MAX_NIGHTS_EXCEEDED" xml:space="preserve">
+    <value>The stay cannot be longer than {0} nights.</value>
+  </data>
+  <data name="MAX_ROOMS_EXCEEDED" xml:space="preserve">
+    <value>You cannot book more than {0} rooms.</value>
+  </data>
+  <data name="MUST_BE_POSITIVE" xml:space="preserve">
+    <value>The value must be greater than 0.</value>
+  </data>
 </root>

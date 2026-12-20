@@ -138,4 +138,19 @@
   <data name="INVALID_REQUEST" xml:space="preserve">
     <value>მოთხოვნა არასწორია.</value>
   </data>
+  <data name="CHECK_IN_IN_PAST" xml:space="preserve">
+    <value>შესვლის თარიღი ვერ იქნება წარსულში.</value>
+  </data>
+  <data name="CHECK_OUT_BEFORE_CHECK_IN" xml:space="preserve">
+    <value>გასვლის თარიღი შესვლის თარიღის შემდეგ უნდა იყოს.</value>
+  </data>
+  <data name="MAX_NIGHTS_EXCEEDED" xml:space="preserve">
+    <value>დაჯავშნა შესაძლებელია მაქსიმუმ {0} ღამით.</value>
+  </data>
+  <data name="MAX_ROOMS_EXCEEDED" xml:space="preserve">
+    <value>შესაძლებელია მაქსიმუმ {0} ოთახის დაჯავშნა.</value>
+  </data>
+  <data name="MUST_BE_POSITIVE" xml:space="preserve">
+    <value>მნიშვნელობა 0-ზე მეტი უნდა იყოს.</value>
+  </data>
 </root>

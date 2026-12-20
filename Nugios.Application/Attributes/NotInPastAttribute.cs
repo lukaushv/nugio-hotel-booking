@@ -1,4 +1,8 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using Nugios.Application.Constants;
+using Nugios.Application.Localization;
+using System.ComponentModel.DataAnnotations;
 
 namespace Nugios.Application.Attributes
 {
@@ -6,10 +10,11 @@ namespace Nugios.Application.Attributes
     {
         protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
         {
+            var localizer = validationContext.GetRequiredService<IStringLocalizer<ErrorMessages>>();
             if(value is DateOnly date && date < DateOnly.FromDateTime(DateTime.UtcNow))
             {
                 return new ValidationResult(
-                    ErrorMessage ?? $"{validationContext.DisplayName} cannot be in the past.",
+                    localizer[ValidationMessageKeys.CheckInInPast],
                     [validationContext.MemberName!]
                     );
             }

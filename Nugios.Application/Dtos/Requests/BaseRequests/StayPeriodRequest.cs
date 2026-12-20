@@ -1,6 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using Nugios.Application.Attributes;
+using Nugios.Application.Constants;
+using Nugios.Application.Localization;
 using Nugios.Application.Options;
 using System.ComponentModel.DataAnnotations;
 
@@ -15,10 +18,12 @@ namespace Nugios.Application.Dtos.Requests.BaseRequests
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
+            var localizer = validationContext.GetRequiredService<IStringLocalizer<ErrorMessages>>();
+
             if (CheckOut <= CheckIn)
             {
                 yield return new ValidationResult(
-                    "CheckOut must be after CheckIn.", [nameof(CheckOut)]);
+                    localizer[ValidationMessageKeys.CheckOutBeforeCheckIn], [nameof(CheckOut)]);
                 yield break;
             }
 
@@ -26,7 +31,7 @@ namespace Nugios.Application.Dtos.Requests.BaseRequests
 
             if (CheckOut.DayNumber - CheckIn.DayNumber > limits.MaxNights)
                 yield return new ValidationResult(
-                    $"The stay cannot be longer than {limits.MaxNights} nights.", [nameof(CheckOut)]);
+                    localizer[ValidationMessageKeys.MaxNightsExceeded, limits.MaxNights], [nameof(CheckOut)]);
         }
     }
 }

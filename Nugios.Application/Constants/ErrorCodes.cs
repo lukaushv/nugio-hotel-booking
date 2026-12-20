@@ -6,5 +6,6 @@ namespace Nugios.Application.Constants
         public const string RoomTypeNotFound = "ROOM_TYPE_NOT_FOUND";
         public const string BookingNotFound = "BOOKING_NOT_FOUND";
         public const string InsufficientAvailability = "INSUFFICIENT_AVAILABILITY";
+        public const string ValidationFailed = "VALIDATION_FAILED";
     }
 }

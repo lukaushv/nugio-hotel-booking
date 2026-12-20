@@ -44,6 +44,8 @@ namespace Nugios.Api.Extensions
             services.AddValidation();
             services.Configure<RouteHandlerOptions>(opt => opt.ThrowOnBadRequest = true);
 
+            services.AddLocalization();
+
             return services;
         }
     }

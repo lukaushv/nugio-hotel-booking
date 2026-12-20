@@ -6,6 +6,12 @@ builder.Services.AddServices(builder.Configuration);
 
 var app = builder.Build();
 
+app.UseRequestLocalization(opt => opt
+    .SetDefaultCulture("en-US")
+    .AddSupportedCultures("en-US", "ka-GE")
+    .AddSupportedUICultures("en-US", "ka-GE"));
+
+
 app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())

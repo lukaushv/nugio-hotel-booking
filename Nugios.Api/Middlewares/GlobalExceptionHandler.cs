@@ -1,10 +1,13 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Nugios.Application.Exceptions;
+using Nugios.Application.Localization;
 
 namespace Nugios.Api.Middlewares
 {
     public class GlobalExceptionHandler(IProblemDetailsService problemDetailsService,
+        IStringLocalizer<ErrorMessage> localizer,
         ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
     {
         public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
@@ -23,18 +26,18 @@ namespace Nugios.Api.Middlewares
             else
                 logger.LogWarning(exception, "Request failed with {Status}: {Message}", status, exception.Message);
 
+            var code = exception is BusinessException business ? business.Code
+                : status == StatusCodes.Status500InternalServerError ? "INTERNAL_ERROR"
+                : "INVALID_REQUEST";
+
             var problemDetails = new ProblemDetails
             {
                 Status = status,
-                Title = exception is BusinessException ? exception.Message
-                    : status == StatusCodes.Status500InternalServerError ? "An unexpected error occurred."
-                    : "The request is invalid."
+                Title = localizer[code]
             };
 
 
-            problemDetails.Extensions["code"] = exception is BusinessException business ? business.Code 
-                : status == StatusCodes.Status500InternalServerError ? "INTERNAL_ERROR"
-                : "INVALID_REQUEST";
+            problemDetails.Extensions["code"] = code;
         
             httpContext.Response.StatusCode = status;
 

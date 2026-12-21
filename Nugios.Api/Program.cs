@@ -23,8 +23,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Nugios Booking API"));
 }
 
+app.UseRateLimiter();
+
 app.UseStatusCodePages();
 app.UseHttpsRedirection();
+
 app.MapEndpoints();
+
 
 app.Run();

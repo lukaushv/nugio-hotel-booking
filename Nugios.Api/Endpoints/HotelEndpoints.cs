@@ -1,4 +1,5 @@
-﻿using Nugios.Application.Dtos.Requests;
+﻿using Nugios.Api.Options;
+using Nugios.Application.Dtos.Requests;
 using Nugios.Application.Interfaces;
 
 namespace Nugios.Api.Endpoints
@@ -9,6 +10,8 @@ namespace Nugios.Api.Endpoints
         {
             var group = endpoints.MapGroup("api/hotels")
                 .WithTags("Hotels")
+                .RequireRateLimiting(RateLimitingOptions.PolicyName)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status500InternalServerError);
 
             group.MapGet("/{hotelId:int}/availability",

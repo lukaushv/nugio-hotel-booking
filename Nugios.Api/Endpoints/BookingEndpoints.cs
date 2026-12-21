@@ -1,6 +1,7 @@
-﻿using Nugios.Application.Dtos.Requests;
+﻿using Microsoft.AspNetCore.Mvc;
+using Nugios.Api.Options;
+using Nugios.Application.Dtos.Requests;
 using Nugios.Application.Interfaces;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Nugios.Api.Endpoints
 {
@@ -10,9 +11,11 @@ namespace Nugios.Api.Endpoints
         {
             var group = endpoints.MapGroup("api/bookings")
                 .WithTags("Bookings")
+                .RequireRateLimiting(RateLimitingOptions.PolicyName)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-            group.MapPost("/", 
+            group.MapPost("/",
                 async (
                     [FromHeader(Name = "Idempotency-Key")] Guid? idempotencyKey,
                     [FromBody] CreateBookingRequest request,

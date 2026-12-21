@@ -9,5 +9,6 @@ namespace Nugios.Application.Constants
         public const string ValidationFailed = "VALIDATION_FAILED"; 
         public const string InternalError = "INTERNAL_ERROR";
         public const string InvalidRequest = "INVALID_REQUEST";
+        public const string TooManyRequests = "TOO_MANY_REQUESTS";
     }
 }

@@ -153,4 +153,7 @@
   <data name="MUST_BE_POSITIVE" xml:space="preserve">
     <value>მნიშვნელობა 0-ზე მეტი უნდა იყოს.</value>
   </data>
+  <data name="TOO_MANY_REQUESTS" xml:space="preserve">
+    <value>ძალიან ბევრი მოთხოვნა. გთხოვთ, სცადოთ მოგვიანებით.</value>
+  </data>
 </root>

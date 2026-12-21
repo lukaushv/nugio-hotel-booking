@@ -8,6 +8,13 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
   </PropertyGroup>
 
+  <!-- Visual Studio's "Container (Dockerfile)" profile: pass api.env to docker run so the
+       container gets a connection string that reaches SQL Server from inside Docker.
+       Create api.env from api.env.example before starting that profile. -->
+  <PropertyGroup>
+    <DockerfileRunEnvironmentFiles>api.env</DockerfileRunEnvironmentFiles>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">

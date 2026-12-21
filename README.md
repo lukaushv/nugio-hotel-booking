@@ -29,7 +29,7 @@ Legacy დაჯავშნის API-ის მოდერნიზაცი�
 დააკოპირეთ `.env.example` სახელით `.env` და `CHANGE_ME` შეცვალეთ ძლიერი ლოკალური პაროლით. `.env` Git-ში არ ხვდება.
 
 ```sh
-docker compose up -d --wait
+docker compose up -d --wait db
 ```
 
 ### 2.2. ახალი API
@@ -68,7 +68,7 @@ dotnet user-secrets set --project src/Nugios.Legacy.Api "ConnectionStrings:Booki
 dotnet run --project src/Nugios.Legacy.Api -- --urls http://localhost:5080
 ```
 
-მოთხოვნების მაგალითები: [`requests.http`](requests.http) და [Postman კოლექცია](Nugios.Legacy.postman_collection.json). კოლექციაში `seedDate` ცვლადს მიანიჭეთ სკრიპტის მიერ დაბეჭდილი `SeedDateUtc`.
+მოთხოვნების მაგალითები: [`requests.http`](requests.http).
 
 ### 2.4. მონაცემების განულება
 
@@ -82,12 +82,19 @@ docker compose down -v
 
 ჯერ შეასრულეთ 2.1 და 2.2 პუნქტები, რადგან კონტეინერი Migration-ებს თავად არ უშვებს.
 
+API `compose.yaml`-ის `api` სერვისია. Connection String-ს Compose თავად აწყობს: ბაზას Docker-ის ქსელში `db,1433` მისამართით მიმართავს, პაროლს კი `.env` ფაილიდან იღებს. API ბაზის Health Check-ის გავლამდე არ ეშვება. რეპოზიტორიის ძირიდან:
+
 ```sh
-docker build -t nugios-api -f Nugios.Api/Dockerfile .
-docker run --rm -p 127.0.0.1:8080:8080 -e ASPNETCORE_ENVIRONMENT=Development -e "ConnectionStrings__DefaultConnection=Server=host.docker.internal,14333;Database=NugiosBooking;User Id=sa;Password=YOUR_LOCAL_PASSWORD;Encrypt=True;TrustServerCertificate=True" nugios-api
+docker compose up -d --build --wait api
 ```
 
-API ხელმისაწვდომია მისამართზე `http://localhost:8080`, Swagger UI კი — `http://localhost:8080/swagger`. Swagger მხოლოდ Development გარემოშია ჩართული; `ASPNETCORE_ENVIRONMENT`-ის გარეშე კონტეინერი Production გარემოში ეშვება. `host.docker.internal` შემოწმებულია Docker Desktop-ზე.
+კოდის შეცვლის შემდეგ იგივე ბრძანება Image-ს თავიდან ააწყობს. API-ს გაჩერება: `docker compose stop api`.
+
+API ხელმისაწვდომია მისამართზე `http://localhost:8080`, Swagger UI კი — `http://localhost:8080/swagger`. Swagger მხოლოდ Development გარემოშია ჩართული, რომელსაც `compose.yaml` აყენებს.
+
+Visual Studio-ს `Container (Dockerfile)` პროფილი Compose-ს არ იყენებს. მისთვის დააკოპირეთ `Nugios.Api/api.env.example` სახელით `Nugios.Api/api.env` და `YOUR_LOCAL_PASSWORD` შეცვალეთ `.env`-ის პაროლით. პროფილი ამ ფაილს ყოველთვის გადასცემს `docker run`-ს (`DockerfileRunEnvironmentFiles`), ამიტომ ფაილი კონტეინერის გაშვებამდე უნდა არსებობდეს, თორემ კონტეინერი არ ჩაირთვება. ეს ეხება მხოლოდ ამ პროფილს: `http`/`https` პროფილები, `dotnet build` და Compose მას არ იყენებს. ფაილის ცვლადები User Secrets-ს ფარავს, ამიტომ კონტეინერი `127.0.0.1`-ის ნაცვლად `host.docker.internal`-ს იყენებს, რაც Docker Desktop-ზე მუშაობს. `api.env` `.gitignore`-სა და `.dockerignore`-შია; ის UTF-8 კოდირებით უნდა იყოს, ამიტომ დააკოპირეთ და რედაქტორში შეცვალეთ (PowerShell 5.1-ის `>` UTF-16-ს წერს). Connection String ერთ ხაზზე, ბრჭყალების გარეშე უნდა იყოს.
+
+Visual Studio კონტეინერს შემთხვევით პორტებზე უშვებს (ისინი **View → Other Windows → Containers → Ports**-ში ჩანს) და ბრაუზერში პირდაპირ Swagger-ს ხსნის.
 
 ## 3. API
 
@@ -101,7 +108,7 @@ API ხელმისაწვდომია მისამართზე `h
 
 `POST /api/bookings` იღებს არასავალდებულო `Idempotency-Key` header-ს (GUID). იმავე კლიენტის მიერ იმავე გასაღებით გამეორებული მოთხოვნა უკვე შექმნილ ჯავშანს აბრუნებს.
 
-მოთხოვნების მაგალითები: [`Nugios.Api/requests.http`](Nugios.Api/requests.http) და [Postman კოლექცია](Nugios.Api/Nugios.Api.postman_collection.json). `requests.http`-ში თარიღები, კოლექციაში კი მხოლოდ `seedDate` ცვლადი, ბაზის შექმნის დღის მიხედვით უნდა შეცვალოთ.
+მოთხოვნების მაგალითები: [`Nugios.Api/requests.http`](Nugios.Api/requests.http) და [Postman კოლექცია](Nugios.Api.postman_collection.json). `requests.http`-ში თარიღები, კოლექციაში კი მხოლოდ `seedDate` ცვლადი, ბაზის შექმნის დღის მიხედვით უნდა შეცვალოთ.
 
 თარიღის ფორმატია `YYYY-MM-DD`. Check-out დღე ჯავშნის პერიოდში არ შედის.
 

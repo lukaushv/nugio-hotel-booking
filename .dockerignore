@@ -1,6 +1,9 @@
 **/.classpath
 **/.dockerignore
 **/.env
+**/*.env
+**/api.env
+**/appsettings.Local.json
 **/.git
 **/.gitignore
 **/.project

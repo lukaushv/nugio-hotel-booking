@@ -9,7 +9,8 @@ namespace Nugios.Api.Endpoints
         public static IEndpointRouteBuilder MapBookingEndpoints(this IEndpointRouteBuilder endpoints)
         {
             var group = endpoints.MapGroup("api/bookings")
-                .WithTags("Bookings");
+                .WithTags("Bookings")
+                .ProducesProblem(StatusCodes.Status500InternalServerError);
 
             group.MapPost("/", 
                 async (
@@ -21,7 +22,10 @@ namespace Nugios.Api.Endpoints
                     var result = await bookingService.CreateBookingAsync(request, idempotencyKey, cancellationToken);
 
                     return TypedResults.Created($"/api/bookings/{result.bookingId}", result);
-                });
+                })
+                .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status404NotFound)
+                .ProducesProblem(StatusCodes.Status409Conflict);
 
             group.MapGet("/{bookingId:int}",
                 async (
@@ -32,7 +36,8 @@ namespace Nugios.Api.Endpoints
 
                     var result = await bookingService.GetBookingAsync(bookingId, cancellationToken);
                     return TypedResults.Ok(result);
-                });
+                })
+                .ProducesProblem(StatusCodes.Status404NotFound);
 
             return endpoints;
         }

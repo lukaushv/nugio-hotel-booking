@@ -8,7 +8,8 @@ namespace Nugios.Api.Endpoints
         public static IEndpointRouteBuilder MapHotelEndpoints(this IEndpointRouteBuilder endpoints)
         {
             var group = endpoints.MapGroup("api/hotels")
-                .WithTags("Hotels");
+                .WithTags("Hotels")
+                .ProducesProblem(StatusCodes.Status500InternalServerError);
 
             group.MapGet("/{hotelId:int}/availability",
                 async (
@@ -18,7 +19,9 @@ namespace Nugios.Api.Endpoints
                 {
                     var result = await bookingService.GetAvailabilityAsync(request, cancellationToken);
                     return TypedResults.Ok(result);
-                });
+                })
+                .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status404NotFound);
 
             return endpoints;
         }
